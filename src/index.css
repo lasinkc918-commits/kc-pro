@@ -1,0 +1,178 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --accent-primary: #2563EB;
+  --accent-hover: #1D4ED8;
+  --accent-soft: #EFF6FF;
+  --accent-strong: #1E40AF;
+  --accent-ring: rgba(37, 99, 235, 0.25);
+}
+
+.dark {
+  --accent-soft: rgba(37, 99, 235, 0.16);
+  --accent-strong: #93C5FD;
+}
+
+[data-accent="indigo"] {
+  --accent-primary: #4F46E5;
+  --accent-hover: #4338CA;
+  --accent-soft: #EEF2FF;
+  --accent-strong: #3730A3;
+  --accent-ring: rgba(79, 70, 229, 0.25);
+}
+.dark[data-accent="indigo"] {
+  --accent-soft: rgba(79, 70, 229, 0.18);
+  --accent-strong: #A5B4FC;
+}
+
+[data-accent="emerald"] {
+  --accent-primary: #059669;
+  --accent-hover: #047857;
+  --accent-soft: #ECFDF5;
+  --accent-strong: #065F46;
+  --accent-ring: rgba(5, 150, 105, 0.25);
+}
+.dark[data-accent="emerald"] {
+  --accent-soft: rgba(5, 150, 105, 0.18);
+  --accent-strong: #6EE7B7;
+}
+
+[data-accent="rose"] {
+  --accent-primary: #E11D48;
+  --accent-hover: #BE123C;
+  --accent-soft: #FFF1F2;
+  --accent-strong: #9F1239;
+  --accent-ring: rgba(225, 29, 72, 0.25);
+}
+.dark[data-accent="rose"] {
+  --accent-soft: rgba(225, 29, 72, 0.18);
+  --accent-strong: #FDA4AF;
+}
+
+[data-accent="amber"] {
+  --accent-primary: #D97706;
+  --accent-hover: #B45309;
+  --accent-soft: #FFFBEB;
+  --accent-strong: #92400E;
+  --accent-ring: rgba(217, 119, 6, 0.25);
+}
+.dark[data-accent="amber"] {
+  --accent-soft: rgba(217, 119, 6, 0.18);
+  --accent-strong: #FCD34D;
+}
+
+[data-accent="slate"] {
+  --accent-primary: #334155;
+  --accent-hover: #1E293B;
+  --accent-soft: #F1F5F9;
+  --accent-strong: #0F172A;
+  --accent-ring: rgba(51, 65, 85, 0.25);
+}
+.dark[data-accent="slate"] {
+  --accent-primary: #94A3B8;
+  --accent-hover: #CBD5E1;
+  --accent-soft: rgba(148, 163, 184, 0.16);
+  --accent-strong: #E2E8F0;
+}
+
+body {
+  font-family: var(--font-body);
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rich text document editor typography */
+.dayflow-doc-editor {
+  outline: none;
+  line-height: 1.65;
+  word-wrap: break-word;
+}
+.dayflow-doc-editor h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-top: 1.25rem;
+  margin-bottom: 0.75rem;
+}
+.dayflow-doc-editor h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin-top: 1.1rem;
+  margin-bottom: 0.6rem;
+}
+.dayflow-doc-editor h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-top: 0.9rem;
+  margin-bottom: 0.5rem;
+}
+.dayflow-doc-editor p {
+  margin-bottom: 0.65rem;
+}
+.dayflow-doc-editor ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+.dayflow-doc-editor ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+.dayflow-doc-editor table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1rem 0;
+}
+.dayflow-doc-editor td,
+.dayflow-doc-editor th {
+  border: 1px solid #cbd5e1;
+  padding: 0.45rem 0.65rem;
+  min-width: 60px;
+}
+.dark .dayflow-doc-editor td,
+.dark .dayflow-doc-editor th {
+  border-color: #334155;
+}
+.dayflow-doc-editor img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+  margin: 0.75rem 0;
+}
+
+/* Print support for documents and spreadsheets */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .print-paper {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+}

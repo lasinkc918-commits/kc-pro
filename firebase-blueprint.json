@@ -1,0 +1,607 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private workspace profile and preferences for an authenticated Google account.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "accentColor": {
+          "type": "string",
+          "enum": ["blue", "indigo", "emerald", "rose", "amber", "slate"]
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "es", "fr", "de"]
+        },
+        "defaultView": {
+          "type": "string",
+          "enum": ["dashboard", "documents", "spreadsheets", "tasks", "calendar", "notes", "checklists", "files"]
+        },
+        "compactMode": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "email",
+        "photoURL",
+        "theme",
+        "accentColor",
+        "language",
+        "defaultView",
+        "compactMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Folder": {
+      "title": "Folder",
+      "description": "File manager folder or subfolder owned by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "parentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "starred": {
+          "type": "boolean"
+        },
+        "trashed": {
+          "type": "boolean"
+        },
+        "trashedAt": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "parentId", "starred", "trashed", "trashedAt", "createdAt", "updatedAt"]
+    },
+    "WorkspaceDocument": {
+      "title": "WorkspaceDocument",
+      "description": "Rich text document stored in the user's private workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 400000
+        },
+        "folderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "pageSize": {
+          "type": "string",
+          "enum": ["letter", "a4", "wide"]
+        },
+        "margins": {
+          "type": "string",
+          "enum": ["normal", "narrow", "wide"]
+        },
+        "starred": {
+          "type": "boolean"
+        },
+        "trashed": {
+          "type": "boolean"
+        },
+        "trashedAt": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "content",
+        "folderId",
+        "pageSize",
+        "margins",
+        "starred",
+        "trashed",
+        "trashedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Spreadsheet": {
+      "title": "Spreadsheet",
+      "description": "Spreadsheet grid with cell values, formatting, formulas, and merged ranges.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "folderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "rowCount": {
+          "type": "number"
+        },
+        "colCount": {
+          "type": "number"
+        },
+        "cells": {
+          "type": "object"
+        },
+        "merges": {
+          "type": "array"
+        },
+        "colWidths": {
+          "type": "object"
+        },
+        "starred": {
+          "type": "boolean"
+        },
+        "trashed": {
+          "type": "boolean"
+        },
+        "trashedAt": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "folderId",
+        "rowCount",
+        "colCount",
+        "cells",
+        "merges",
+        "colWidths",
+        "starred",
+        "trashed",
+        "trashedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Project grouping for tasks and file organization.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "color": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "folderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "starred": {
+          "type": "boolean"
+        },
+        "trashed": {
+          "type": "boolean"
+        },
+        "trashedAt": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "description",
+        "color",
+        "folderId",
+        "starred",
+        "trashed",
+        "trashedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TaskItem": {
+      "title": "TaskItem",
+      "description": "Personal task with priority, due date, category, reminder, and optional project link.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "dueDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "reminder": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "projectId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "trashed": {
+          "type": "boolean"
+        },
+        "trashedAt": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "description",
+        "completed",
+        "dueDate",
+        "priority",
+        "category",
+        "reminder",
+        "projectId",
+        "trashed",
+        "trashedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CalendarEvent": {
+      "title": "CalendarEvent",
+      "description": "Scheduled calendar event with date, start/end times, description, and reminder.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 16,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "startTime": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "endTime": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "reminder": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "color": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "description",
+        "date",
+        "startTime",
+        "endTime",
+        "reminder",
+        "color",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NoteItem": {
+      "title": "NoteItem",
+      "description": "Keep-style note with color, pin state, archive state, and optional checklist items.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "color": {
+          "type": "string",
+          "enum": ["default", "sand", "sage", "sky", "lavender", "rose"]
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "checklist": {
+          "type": "array"
+        },
+        "folderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "starred": {
+          "type": "boolean"
+        },
+        "trashed": {
+          "type": "boolean"
+        },
+        "trashedAt": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "content",
+        "color",
+        "pinned",
+        "archived",
+        "checklist",
+        "folderId",
+        "starred",
+        "trashed",
+        "trashedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomChecklist": {
+      "title": "CustomChecklist",
+      "description": "Dedicated custom checklist with reorderable items and completion tracking.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "items": {
+          "type": "array"
+        },
+        "folderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "starred": {
+          "type": "boolean"
+        },
+        "trashed": {
+          "type": "boolean"
+        },
+        "trashedAt": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "description",
+        "items",
+        "folderId",
+        "starred",
+        "trashed",
+        "trashedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user workspace profile and personalization settings."
+    },
+    "/users/{userId}/folders/{folderId}": {
+      "schema": { "$ref": "#/entities/Folder" },
+      "description": "Private file manager folders and subfolders."
+    },
+    "/users/{userId}/documents/{documentId}": {
+      "schema": { "$ref": "#/entities/WorkspaceDocument" },
+      "description": "Private rich-text documents."
+    },
+    "/users/{userId}/spreadsheets/{spreadsheetId}": {
+      "schema": { "$ref": "#/entities/Spreadsheet" },
+      "description": "Private spreadsheets with cells, formulas, and merges."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Private projects for organizing tasks and files."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskItem" },
+      "description": "Private tasks with priorities, due dates, categories, and reminders."
+    },
+    "/users/{userId}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/CalendarEvent" },
+      "description": "Private calendar events."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/NoteItem" },
+      "description": "Private color-coded notes with pinning, archiving, and checklists."
+    },
+    "/users/{userId}/checklists/{checklistId}": {
+      "schema": { "$ref": "#/entities/CustomChecklist" },
+      "description": "Private custom checklists with reorderable items."
+    }
+  }
+}

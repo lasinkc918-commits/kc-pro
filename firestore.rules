@@ -1,0 +1,491 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isOptionalId(val) {
+      return val is string && val.size() <= 128 && (val == '' || val.matches('^[a-zA-Z0-9_\\-]+$'));
+    }
+
+    function isChecklistEntry(entry) {
+      return entry is map
+        && entry.keys().hasAll(['id', 'text', 'done'])
+        && entry.keys().hasOnly(['id', 'text', 'done'])
+        && isValidId(entry.id)
+        && entry.text is string && entry.text.size() <= 500
+        && entry.done is bool;
+    }
+
+    function isMergeEntry(entry) {
+      return entry is map
+        && entry.keys().hasAll(['startRow', 'startCol', 'endRow', 'endCol'])
+        && entry.keys().hasOnly(['startRow', 'startCol', 'endRow', 'endCol'])
+        && entry.startRow is int && entry.startRow >= 0 && entry.startRow <= 200
+        && entry.startCol is int && entry.startCol >= 0 && entry.startCol <= 52
+        && entry.endRow is int && entry.endRow >= entry.startRow && entry.endRow <= 200
+        && entry.endCol is int && entry.endCol >= entry.startCol && entry.endCol <= 52;
+    }
+
+    // Standalone Entity Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'email', 'photoURL',
+          'theme', 'accentColor', 'language', 'defaultView', 'compactMode',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'email', 'photoURL',
+          'theme', 'accentColor', 'language', 'defaultView', 'compactMode',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() <= 254
+        && data.photoURL is string && data.photoURL.size() <= 1024
+        && data.theme in ['light', 'dark']
+        && data.accentColor in ['blue', 'indigo', 'emerald', 'rose', 'amber', 'slate']
+        && data.language in ['en', 'es', 'fr', 'de']
+        && data.defaultView in ['dashboard', 'documents', 'spreadsheets', 'tasks', 'calendar', 'notes', 'checklists', 'files']
+        && data.compactMode is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFolder(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'parentId', 'starred', 'trashed', 'trashedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'parentId', 'starred', 'trashed', 'trashedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isOptionalId(data.parentId)
+        && data.starred is bool
+        && data.trashed is bool
+        && data.trashedAt is number && data.trashedAt >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDocument(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'content', 'folderId', 'pageSize', 'margins',
+          'starred', 'trashed', 'trashedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'content', 'folderId', 'pageSize', 'margins',
+          'starred', 'trashed', 'trashedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.content is string && data.content.size() <= 400000
+        && isOptionalId(data.folderId)
+        && data.pageSize in ['letter', 'a4', 'wide']
+        && data.margins in ['normal', 'narrow', 'wide']
+        && data.starred is bool
+        && data.trashed is bool
+        && data.trashedAt is number && data.trashedAt >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSpreadsheet(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'folderId', 'rowCount', 'colCount', 'cells', 'merges', 'colWidths',
+          'starred', 'trashed', 'trashedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'folderId', 'rowCount', 'colCount', 'cells', 'merges', 'colWidths',
+          'starred', 'trashed', 'trashedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isOptionalId(data.folderId)
+        && data.rowCount is int && data.rowCount >= 1 && data.rowCount <= 200
+        && data.colCount is int && data.colCount >= 1 && data.colCount <= 52
+        && data.cells is map && data.cells.size() <= 2000
+        && data.merges is list && data.merges.size() <= 100
+        && (data.merges.size() == 0 || isMergeEntry(data.merges[0]))
+        && data.colWidths is map && data.colWidths.size() <= 52
+        && data.starred is bool
+        && data.trashed is bool
+        && data.trashedAt is number && data.trashedAt >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'description', 'color', 'folderId',
+          'starred', 'trashed', 'trashedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'description', 'color', 'folderId',
+          'starred', 'trashed', 'trashedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.description is string && data.description.size() <= 1000
+        && data.color is string && data.color.size() >= 1 && data.color.size() <= 32
+        && isOptionalId(data.folderId)
+        && data.starred is bool
+        && data.trashed is bool
+        && data.trashedAt is number && data.trashedAt >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTask(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'description', 'completed', 'dueDate', 'priority',
+          'category', 'reminder', 'projectId', 'trashed', 'trashedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'description', 'completed', 'dueDate', 'priority',
+          'category', 'reminder', 'projectId', 'trashed', 'trashedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.description is string && data.description.size() <= 4000
+        && data.completed is bool
+        && data.dueDate is string && data.dueDate.size() <= 32
+        && data.priority in ['low', 'medium', 'high']
+        && data.category is string && data.category.size() <= 80
+        && data.reminder is string && data.reminder.size() <= 64
+        && isOptionalId(data.projectId)
+        && data.trashed is bool
+        && data.trashedAt is number && data.trashedAt >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEvent(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'description', 'date', 'startTime', 'endTime',
+          'reminder', 'color', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'description', 'date', 'startTime', 'endTime',
+          'reminder', 'color', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.description is string && data.description.size() <= 4000
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.startTime is string && data.startTime.size() <= 16
+        && data.endTime is string && data.endTime.size() <= 16
+        && data.reminder is string && data.reminder.size() <= 64
+        && data.color is string && data.color.size() >= 1 && data.color.size() <= 32
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNote(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'content', 'color', 'pinned', 'archived', 'checklist',
+          'folderId', 'starred', 'trashed', 'trashedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'content', 'color', 'pinned', 'archived', 'checklist',
+          'folderId', 'starred', 'trashed', 'trashedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.title is string && data.title.size() <= 200
+        && data.content is string && data.content.size() <= 20000
+        && data.color in ['default', 'sand', 'sage', 'sky', 'lavender', 'rose']
+        && data.pinned is bool
+        && data.archived is bool
+        && data.checklist is list && data.checklist.size() <= 200
+        && (data.checklist.size() == 0 || isChecklistEntry(data.checklist[0]))
+        && isOptionalId(data.folderId)
+        && data.starred is bool
+        && data.trashed is bool
+        && data.trashedAt is number && data.trashedAt >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChecklist(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'description', 'items', 'folderId',
+          'starred', 'trashed', 'trashedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'description', 'items', 'folderId',
+          'starred', 'trashed', 'trashedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.description is string && data.description.size() <= 1000
+        && data.items is list && data.items.size() <= 500
+        && (data.items.size() == 0 || isChecklistEntry(data.items[0]))
+        && isOptionalId(data.folderId)
+        && data.starred is bool
+        && data.trashed is bool
+        && data.trashedAt is number && data.trashedAt >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Collection 1: Private User Profile (PII isolated, no directory listing)
+    match /users/{userId} {
+      allow list: if false;
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'email', 'photoURL', 'theme', 'accentColor',
+            'language', 'defaultView', 'compactMode', 'updatedAt'
+          ])
+        );
+      allow delete: if false;
+
+      // Collection 2: Folders
+      match /folders/{folderId} {
+        allow get: if isOwner(userId) && isValidId(folderId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(folderId)
+          && isValidFolder(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(folderId)
+          && isValidFolder(incoming(), userId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'parentId', 'starred', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['trashed', 'trashedAt', 'updatedAt'])
+          );
+        allow delete: if isOwner(userId) && isValidId(folderId) && existing().ownerId == request.auth.uid;
+      }
+
+      // Collection 3: Documents
+      match /documents/{documentId} {
+        allow get: if isOwner(userId) && isValidId(documentId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(documentId)
+          && isValidDocument(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(documentId)
+          && isValidDocument(incoming(), userId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'pageSize', 'margins', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'folderId', 'starred', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['trashed', 'trashedAt', 'updatedAt'])
+          );
+        allow delete: if isOwner(userId) && isValidId(documentId) && existing().ownerId == request.auth.uid;
+      }
+
+      // Collection 4: Spreadsheets
+      match /spreadsheets/{spreadsheetId} {
+        allow get: if isOwner(userId) && isValidId(spreadsheetId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(spreadsheetId)
+          && isValidSpreadsheet(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(spreadsheetId)
+          && isValidSpreadsheet(incoming(), userId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'rowCount', 'colCount', 'cells', 'merges', 'colWidths', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'folderId', 'starred', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['trashed', 'trashedAt', 'updatedAt'])
+          );
+        allow delete: if isOwner(userId) && isValidId(spreadsheetId) && existing().ownerId == request.auth.uid;
+      }
+
+      // Collection 5: Projects
+      match /projects/{projectId} {
+        allow get: if isOwner(userId) && isValidId(projectId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(projectId)
+          && isValidProject(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(projectId)
+          && isValidProject(incoming(), userId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'color', 'folderId', 'starred', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['trashed', 'trashedAt', 'updatedAt'])
+          );
+        allow delete: if isOwner(userId) && isValidId(projectId) && existing().ownerId == request.auth.uid;
+      }
+
+      // Collection 6: Tasks
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(taskId)
+          && isValidTask(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(taskId)
+          && isValidTask(incoming(), userId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'completed', 'dueDate', 'priority',
+              'category', 'reminder', 'projectId', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['trashed', 'trashedAt', 'updatedAt'])
+          );
+        allow delete: if isOwner(userId) && isValidId(taskId) && existing().ownerId == request.auth.uid;
+      }
+
+      // Collection 7: Calendar Events
+      match /events/{eventId} {
+        allow get: if isOwner(userId) && isValidId(eventId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(eventId)
+          && isValidEvent(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(eventId)
+          && isValidEvent(incoming(), userId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'date', 'startTime', 'endTime', 'reminder', 'color', 'updatedAt'
+            ])
+          );
+        allow delete: if isOwner(userId) && isValidId(eventId) && existing().ownerId == request.auth.uid;
+      }
+
+      // Collection 8: Notes
+      match /notes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(noteId)
+          && isValidNote(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(noteId)
+          && isValidNote(incoming(), userId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'content', 'color', 'pinned', 'archived', 'checklist', 'folderId', 'starred', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['trashed', 'trashedAt', 'updatedAt'])
+          );
+        allow delete: if isOwner(userId) && isValidId(noteId) && existing().ownerId == request.auth.uid;
+      }
+
+      // Collection 9: Custom Checklists
+      match /checklists/{checklistId} {
+        allow get: if isOwner(userId) && isValidId(checklistId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(checklistId)
+          && isValidChecklist(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isOwner(userId)
+          && isValidId(checklistId)
+          && isValidChecklist(incoming(), userId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'items', 'folderId', 'starred', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['trashed', 'trashedAt', 'updatedAt'])
+          );
+        allow delete: if isOwner(userId) && isValidId(checklistId) && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

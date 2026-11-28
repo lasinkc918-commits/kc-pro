@@ -1,0 +1,6 @@
+{
+  "name": "DAYFLOW",
+  "description": "Personal productivity workspace combining rich documents, spreadsheets, tasks, calendar, notes, checklists, and file management with private cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
